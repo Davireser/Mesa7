@@ -9,6 +9,8 @@ from fastapi import FastAPI
 from mesa7.core import saude
 from mesa7.core.config import Configuracoes, obter_configuracoes
 from mesa7.core.db import criar_engine, criar_fabrica_sessoes
+from mesa7.core.erros import registrar_tratadores_de_erro
+from mesa7.modulos.restaurantes import rotas_publicas as restaurantes_publico
 
 
 def criar_app(config: Configuracoes | None = None) -> FastAPI:
@@ -24,7 +26,9 @@ def criar_app(config: Configuracoes | None = None) -> FastAPI:
     app = FastAPI(title="Mesa 7", version=version("mesa7"), lifespan=ciclo_de_vida)
     app.state.config = config
     app.state.fabrica_sessoes = criar_fabrica_sessoes(engine)
+    registrar_tratadores_de_erro(app)
     app.include_router(saude.router)
+    app.include_router(restaurantes_publico.router)
     return app
 
 

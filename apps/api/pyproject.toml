@@ -10,6 +10,7 @@ dependencies = [
     "fastapi>=0.165.1",
     "pydantic-settings>=2.16.4",
     "sqlalchemy[asyncio]>=2.1.10",
+    "tzdata>=2026.6",
     "uvicorn[standard]>=0.55.0",
 ]
 
@@ -58,6 +59,9 @@ select = [
     "ASYNC",         # armadilhas de async
     "S",             # segurança (bandit)
     "RUF",
+]
+ignore = [
+    "N818",  # exceções têm nomes de domínio em português (SlugInvalido, NaoEncontrado)
 ]
 
 [tool.ruff.lint.per-file-ignores]

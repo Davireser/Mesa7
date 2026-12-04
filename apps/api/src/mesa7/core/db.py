@@ -3,6 +3,7 @@
 from collections.abc import AsyncIterator
 
 from fastapi import Request
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -35,3 +36,13 @@ async def obter_sessao(request: Request) -> AsyncIterator[AsyncSession]:
     fabrica: async_sessionmaker[AsyncSession] = request.app.state.fabrica_sessoes
     async with fabrica() as sessao:
         yield sessao
+
+
+def constraint_violada(erro: IntegrityError) -> str | None:
+    """Nome da constraint que o Postgres recusou (ex.: "uq_restaurantes_slug").
+
+    O asyncpg guarda o nome no erro original; o SQLAlchemy o encadeia em `orig.__cause__`.
+    """
+    causa = getattr(erro.orig, "__cause__", None)
+    nome = getattr(causa, "constraint_name", None)
+    return nome if isinstance(nome, str) else None

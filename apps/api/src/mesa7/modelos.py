@@ -5,5 +5,6 @@ Ao criar um módulo com modelos, importe-o aqui, por exemplo:
 """
 
 from mesa7.core.modelos import Base
+from mesa7.modulos.restaurantes.models import Restaurante
 
-__all__ = ["Base"]
+__all__ = ["Base", "Restaurante"]

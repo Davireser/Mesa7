@@ -29,6 +29,18 @@ uv run python -m uvicorn mesa7.main:app --reload       # http://127.0.0.1:8000/d
 | `GET /saude` | O processo está vivo (não toca no banco) |
 | `GET /saude/pronto` | Pronto para atender: `200` se o banco responde, `503` se não |
 
+## Erros
+
+Regras e serviços levantam erros de domínio (`mesa7.core.erros`: `Invalido`, `NaoEncontrado`,
+`Conflito`), e um tratador central responde sempre no mesmo formato:
+
+```json
+{"erro": {"codigo": "slug_indisponivel", "mensagem": "O endereço 'ze-lanches' já está em uso."}}
+```
+
+Serviços não fazem commit; quem chama controla a transação
+(ver `docs/decisoes/0001-transacao-controlada-por-quem-chama.md`).
+
 ## Migrações
 
 ```bash
@@ -53,7 +65,8 @@ src/mesa7/
 │   ├── modelos.py   # Base, convenção de nomes, mixin ComIdEDatas
 │   └── saude.py     # /saude e /saude/pronto
 ├── migracoes/       # Alembic (env.py + versions/)
-└── modulos/         # domínios: catalogo, pedidos, pagamentos... (a partir da Parte 3)
+└── modulos/
+    └── restaurantes/  # tenant: regras de slug, modelo, repositório, serviço, rota pública
 tests/
 └── conftest.py      # banco de teste via migrações + transação desfeita a cada teste
 ```

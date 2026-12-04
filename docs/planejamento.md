@@ -248,6 +248,7 @@ gantt
 - [ ] Criar GitHub Projects, labels (`fase-0`…`fase-6`, `backend`, `frontend`, `bug`, `docs`) e issues desta fase
 - [ ] Proteger a `main`
 - [ ] Registrar as decisões da seção 8 em `docs/decisoes/`
+  - [x] [[decisoes/0001-transacao-controlada-por-quem-chama|0001: transação controlada por quem chama]]
 
 #### 0.2 Esqueleto do monorepo
 - [x] `apps/api` com uv, FastAPI, rota `/saude`
@@ -269,7 +270,8 @@ gantt
 - [ ] Sessão que executa `SET LOCAL app.tenant_id` por requisição (para o RLS)
 
 #### 0.5 Auth e multi-tenant
-- [ ] Tabelas `restaurantes` (tenant, com `slug`) e `usuarios`
+- [x] Tabela `restaurantes` (tenant, com `slug`), regras de slug e rota pública por slug
+- [ ] Tabela `usuarios`
 - [ ] Papéis: `dono`, `gerente`, `atendente`, `entregador`
 - [ ] Cadastro do restaurante + primeiro usuário (dono)
 - [ ] Login com cookie `httpOnly`, `Secure`, `SameSite`; senha com argon2
