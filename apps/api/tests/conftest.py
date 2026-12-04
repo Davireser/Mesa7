@@ -1,15 +1,74 @@
+import os
 from collections.abc import AsyncIterator
 
 import pytest
+from alembic import command
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy.engine import Connection, make_url
+from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, AsyncSession
 
+from mesa7.core.config import Configuracoes
+from mesa7.core.db import criar_engine, obter_sessao
 from mesa7.main import criar_app
+from mesa7.migracoes import config_alembic
+
+URL_BANCO_TESTE = os.environ.get(
+    "MESA7_DATABASE_URL_TESTE",
+    "postgresql+asyncpg://mesa7:mesa7@127.0.0.1:5432/mesa7_test",
+)
+
+
+@pytest.fixture(scope="session")
+def config() -> Configuracoes:
+    url = make_url(URL_BANCO_TESTE)
+    # Trava de segurança: os testes apagam e recriam dados; nunca rodar fora de um banco *_test.
+    if not (url.database or "").endswith("_test"):
+        raise RuntimeError(f"Banco de teste precisa terminar em '_test', recebido: {url.database}")
+    return Configuracoes(_env_file=None, ambiente="teste", database_url=URL_BANCO_TESTE)  # type: ignore[call-arg]
+
+
+@pytest.fixture(scope="session")
+async def engine(config: Configuracoes) -> AsyncIterator[AsyncEngine]:
+    engine = criar_engine(config)
+
+    def _migrar(conexao: Connection) -> None:
+        command.upgrade(config_alembic(conexao), "head")
+
+    # O banco de teste é montado pelas migrações (não por create_all): toda rodada as testa.
+    async with engine.begin() as conexao:
+        await conexao.run_sync(_migrar)
+    yield engine
+    await engine.dispose()
 
 
 @pytest.fixture
-def app() -> FastAPI:
-    return criar_app()
+async def conexao(engine: AsyncEngine) -> AsyncIterator[AsyncConnection]:
+    """Cada teste roda dentro de uma transação desfeita no final: banco limpo sempre."""
+    async with engine.connect() as conexao:
+        transacao = await conexao.begin()
+        yield conexao
+        await transacao.rollback()
+
+
+@pytest.fixture
+async def sessao(conexao: AsyncConnection) -> AsyncIterator[AsyncSession]:
+    # create_savepoint: commits feitos pelo código viram savepoints dentro da transação do teste.
+    async with AsyncSession(
+        bind=conexao, expire_on_commit=False, join_transaction_mode="create_savepoint"
+    ) as sessao:
+        yield sessao
+
+
+@pytest.fixture
+def app(config: Configuracoes, sessao: AsyncSession) -> FastAPI:
+    app = criar_app(config)
+
+    async def _sessao_do_teste() -> AsyncIterator[AsyncSession]:
+        yield sessao
+
+    app.dependency_overrides[obter_sessao] = _sessao_do_teste
+    return app
 
 
 @pytest.fixture

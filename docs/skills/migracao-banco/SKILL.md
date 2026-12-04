@@ -7,10 +7,10 @@ description: Cria ou altera tabelas do PostgreSQL do Mesa 7 com Alembic, garanti
 
 ## Passo a passo
 
-1. Altere/crie o modelo em `models.py` herdando do modelo base.
+1. Altere/crie o modelo em `models.py` herdando de `Base` + `ComIdEDatas` (`mesa7.core.modelos`) e importe o módulo em `src/mesa7/modelos.py`.
 2. Gere a migração:
    ```bash
-   cd apps/api && uv run alembic revision --autogenerate -m "cria tabela pedidos"
+   cd apps/api && uv run python -m alembic revision --autogenerate -m "cria tabela pedidos"
    ```
 3. **Revise o arquivo gerado à mão.** O autogenerate erra em renomeações, enums e defaults.
 4. Para toda tabela de negócio nova, inclua no `upgrade()`:
@@ -25,7 +25,7 @@ description: Cria ou altera tabelas do PostgreSQL do Mesa 7 com Alembic, garanti
    ```
    e o inverso no `downgrade()`.
 5. Índices: `tenant_id` sempre; compostos para as consultas reais, ex.: `(tenant_id, status, criado_em)` em pedidos.
-6. Rode `just migrate`, depois `uv run alembic downgrade -1` e `just migrate` de novo para provar que é reversível.
+6. Rode `uv run pytest`: os testes aplicam as migrações, verificam que modelos e migrações estão sincronizados (`alembic check`) e fazem o ciclo downgrade → upgrade.
 7. Adicione a tabela ao teste de isolamento em `tests/tenancy/`.
 
 ## Regras

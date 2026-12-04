@@ -1,37 +1,68 @@
 # Mesa 7: API
 
-Backend do Mesa 7 em FastAPI.
+Backend do Mesa 7 em FastAPI + SQLAlchemy 2 (async) + PostgreSQL.
 
 ## Rodar localmente
 
-Requer [uv](https://docs.astral.sh/uv/). O Python 3.12 é instalado automaticamente pelo uv.
+Requer [uv](https://docs.astral.sh/uv/) e Docker. O Python 3.12 é instalado automaticamente pelo uv.
 
 ```bash
+# 1. Banco (na raiz do repositório): sobe Postgres com os bancos mesa7 e mesa7_test
+docker compose -f infra/docker-compose.yml up -d --wait
+
+# 2. API
 cd apps/api
-uv sync                                   # cria .venv e instala dependências
-uv run python -m uvicorn mesa7.main:app --reload    # http://localhost:8000/docs
+cp .env.example .env                                   # opcional: os padrões já apontam para o Docker
+uv sync                                                # cria .venv e instala dependências
+uv run python -m alembic upgrade head                  # aplica as migrações
+uv run python -m uvicorn mesa7.main:app --reload       # http://127.0.0.1:8000/docs
 ```
 
 > No Windows com Controle de Aplicativo/Smart App Control ativo, os executáveis
 > gerados dentro de `.venv\Scripts` (como `uvicorn.exe`) podem ser bloqueados.
-> Por isso usamos `python -m uvicorn`, que roda pelo interpretador já confiável.
+> Por isso usamos `python -m <ferramenta>`, que roda pelo interpretador já confiável.
+
+## Saúde
+
+| Rota | Significado |
+|---|---|
+| `GET /saude` | O processo está vivo (não toca no banco) |
+| `GET /saude/pronto` | Pronto para atender: `200` se o banco responde, `503` se não |
+
+## Migrações
+
+```bash
+uv run python -m alembic revision --autogenerate -m "cria tabela x"   # revise o arquivo gerado!
+uv run python -m alembic upgrade head
+uv run python -m alembic downgrade -1
+```
+
+As migrações ficam em `src/mesa7/migracoes/` e todo modelo novo precisa ser importado em
+`src/mesa7/modelos.py`. Os testes garantem que modelos e migrações estão sincronizados e que
+toda migração é reversível.
 
 ## Estrutura
 
 ```text
 src/mesa7/
-├── main.py        # criar_app(): monta a aplicação e registra os routers
-├── core/          # infraestrutura compartilhada (saúde, config, banco, segurança)
-└── modulos/       # domínios: catalogo, pedidos, pagamentos... (a partir da Parte 3)
+├── main.py          # criar_app(): monta a aplicação e registra os routers
+├── modelos.py       # importa todos os modelos (metadata completo para o Alembic)
+├── core/
+│   ├── config.py    # Configuracoes (variáveis MESA7_*)
+│   ├── db.py        # engine, sessões e dependência obter_sessao
+│   ├── modelos.py   # Base, convenção de nomes, mixin ComIdEDatas
+│   └── saude.py     # /saude e /saude/pronto
+├── migracoes/       # Alembic (env.py + versions/)
+└── modulos/         # domínios: catalogo, pedidos, pagamentos... (a partir da Parte 3)
 tests/
-└── conftest.py    # fixtures: app isolada e cliente HTTP assíncrono
+└── conftest.py      # banco de teste via migrações + transação desfeita a cada teste
 ```
 
 ## Qualidade
 
 ```bash
-uv run pytest            # testes
+uv run pytest            # testes (precisam do Postgres do Docker no ar)
 uv run ruff check .      # lint
 uv run ruff format .     # formatação
-uv run mypy              # tipos
+uv run mypy              # tipos (modo strict)
 ```

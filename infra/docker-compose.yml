@@ -1,0 +1,24 @@
+# Serviços locais de desenvolvimento.
+# Uso (na raiz do repositório): docker compose -f infra/docker-compose.yml up -d
+name: mesa7
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: mesa7
+      POSTGRES_PASSWORD: mesa7   # só para desenvolvimento local
+      POSTGRES_DB: mesa7
+    ports:
+      - "127.0.0.1:5432:5432"   # exposto só na máquina local
+    volumes:
+      - postgres-dados:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mesa7 -d mesa7"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  postgres-dados:

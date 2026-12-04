@@ -252,20 +252,20 @@ gantt
 #### 0.2 Esqueleto do monorepo
 - [x] `apps/api` com uv, FastAPI, rota `/saude`
 - [ ] `apps/web` com Next.js, Tailwind, shadcn/ui
-- [ ] `infra/docker-compose.yml` com Postgres
+- [x] `infra/docker-compose.yml` com Postgres
 - [ ] `justfile` com `dev`, `test`, `lint`, `migrate`
-- [ ] `.env.example`, `.gitignore`, `README.md` com como rodar
+- [x] `.env.example`, `.gitignore`, `README.md` com como rodar
 
 #### 0.3 Qualidade e CI
-- [ ] Ruff, mypy, pytest configurados no backend
+- [x] Ruff, mypy, pytest configurados no backend
 - [ ] ESLint, Prettier, `tsc` no frontend
 - [ ] pre-commit
 - [ ] GitHub Actions: lint + tipos + testes (com Postgres de serviço) + build do web
 - [ ] Dependabot
 
 #### 0.4 Banco e migrações
-- [ ] SQLAlchemy async + Alembic
-- [ ] Modelo base: `id` (UUID), `tenant_id`, `criado_em`, `atualizado_em`
+- [x] SQLAlchemy async + Alembic
+- [ ] Modelo base: `id` (UUID), `tenant_id`, `criado_em`, `atualizado_em` (feito sem `tenant_id`; ele entra com a tabela `restaurantes`)
 - [ ] Sessão que executa `SET LOCAL app.tenant_id` por requisição (para o RLS)
 
 #### 0.5 Auth e multi-tenant
