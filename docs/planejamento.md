@@ -250,7 +250,7 @@ gantt
 - [ ] Registrar as decisões da seção 8 em `docs/decisoes/`
 
 #### 0.2 Esqueleto do monorepo
-- [ ] `apps/api` com uv, FastAPI, rota `/saude`
+- [x] `apps/api` com uv, FastAPI, rota `/saude`
 - [ ] `apps/web` com Next.js, Tailwind, shadcn/ui
 - [ ] `infra/docker-compose.yml` com Postgres
 - [ ] `justfile` com `dev`, `test`, `lint`, `migrate`
