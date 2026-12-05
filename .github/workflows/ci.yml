@@ -44,7 +44,7 @@ jobs:
       MESA7_DATABASE_URL_MIGRACOES_TESTE: postgresql+asyncpg://mesa7:mesa7@127.0.0.1:5432/mesa7_test
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Preparar banco (mesmos scripts do Docker local)
         working-directory: infra/postgres/init
@@ -56,7 +56,7 @@ jobs:
           done
 
       - name: Instalar uv
-        uses: astral-sh/setup-uv@v6
+        uses: astral-sh/setup-uv@v10.4.2 # sem tag flutuante de major; o Dependabot atualiza
         with:
           enable-cache: true
           cache-dependency-glob: apps/api/uv.lock
