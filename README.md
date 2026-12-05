@@ -16,5 +16,7 @@ A pasta [`docs/`](docs/) é um vault do Obsidian.
 
 ## Status
 
-Fase 0: fundação. Backend com banco, cadastro, login e isolamento entre restaurantes (RLS),
-testado na CI a cada push. Veja o [README da API](apps/api/README.md) para rodar localmente.
+Fase 0: fundação. Backend com banco, cadastro, login e isolamento entre restaurantes (RLS);
+web com cadastro, login e casca do painel. Tudo testado na CI a cada push.
+
+Para rodar localmente: [README da API](apps/api/README.md) e [README do web](apps/web/README.md).

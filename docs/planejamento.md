@@ -55,7 +55,7 @@ relacionados: ["[[proposta]]", "[[skills/README|Skills]]"]
 | Git + GitHub | Versionamento, PRs, CI |
 | Docker Desktop | Postgres e Redis locais via Docker Compose |
 | **uv** | Gerenciador do Python 3.12 e das dependências do backend |
-| **pnpm** + Node 22 LTS | Dependências do frontend |
+| **npm** + Node 24 LTS | Dependências do frontend (`npm ci` na CI; o pnpm.exe é bloqueado pelo Controle de Aplicativo do Windows) |
 | `just` ou `Makefile` | Atalhos: `just dev`, `just test`, `just lint`, `just migrate` |
 | pre-commit | Ruff, Prettier e checagens antes de cada commit |
 
@@ -251,20 +251,21 @@ gantt
   - [x] [[decisoes/0001-transacao-controlada-por-quem-chama|0001: transação controlada por quem chama]]
   - [x] [[decisoes/0002-sessao-com-token-opaco-em-cookie|0002: sessão com token opaco em cookie]] (resolve "Auth" da seção 8)
   - [x] [[decisoes/0003-isolamento-por-tenant-com-rls|0003: isolamento por tenant com RLS]]
+  - [x] [[decisoes/0004-web-fala-com-a-api-pela-mesma-origem|0004: web fala com a API pela mesma origem]]
 
 #### 0.2 Esqueleto do monorepo
 - [x] `apps/api` com uv, FastAPI, rota `/saude`
-- [ ] `apps/web` com Next.js, Tailwind, shadcn/ui
+- [x] `apps/web` com Next.js 16, Tailwind 4 (shadcn/ui entra quando o painel precisar de diálogos, tabelas e menus)
 - [x] `infra/docker-compose.yml` com Postgres
 - [ ] `justfile` com `dev`, `test`, `lint`, `migrate`
 - [x] `.env.example`, `.gitignore`, `README.md` com como rodar
 
 #### 0.3 Qualidade e CI
 - [x] Ruff, mypy, pytest configurados no backend
-- [ ] ESLint, Prettier, `tsc` no frontend
+- [x] ESLint, Prettier, `tsc` e Vitest + Testing Library no frontend
 - [x] pre-commit (hooks locais com o ruff do `uv.lock`)
-- [x] GitHub Actions: lint + tipos + testes (com Postgres de serviço) — falta o build do web, quando ele existir
-- [x] Dependabot (uv e GitHub Actions)
+- [x] GitHub Actions: API (lint, tipos, testes com Postgres de serviço) e Web (lint, formatação, tipos, testes, build)
+- [x] Dependabot (uv, npm e GitHub Actions)
 
 #### 0.4 Banco e migrações
 - [x] SQLAlchemy async + Alembic
@@ -281,10 +282,11 @@ gantt
 - [x] Políticas de RLS nas tabelas de negócio
 - [x] **Teste de isolamento:** restaurante A não lê nem altera dados do B
 - [x] Rate limit no login
-- [ ] Tela de login e casca do painel no Next.js
+- [x] Tela de login, cadastro e casca do painel no Next.js (proxy otimista + DAL na API)
 
 #### 0.6 Deploy de staging
-- [ ] API no Railway, web na Vercel, banco de staging
+- [ ] API no Railway, web na Vercel (`API_URL`), banco de staging com o papel `mesa7_app`
+- [ ] IP real no limitador atrás da Vercel sem aceitar `X-Forwarded-For` forjado (ver ADR 0004)
 - [ ] Sentry nos dois lados
 - [ ] Deploy automático da `main` para staging
 

@@ -39,9 +39,9 @@ atendente perdido) e de bloquear na hora um usuário desativado.
 
 ## Consequências
 
-- **Deploy:** API e web precisam compartilhar o mesmo domínio registrável
-  (ex.: `mesa7.app` e `api.mesa7.app`). Em domínios diferentes (`*.vercel.app` +
-  `*.railway.app`) o cookie vira "de terceiro" e os navegadores bloqueiam.
+- ~~**Deploy:** API e web precisam compartilhar o mesmo domínio registrável.~~ Resolvido pela
+  [[0004-web-fala-com-a-api-pela-mesma-origem|ADR 0004]]: o web repassa `/api/*` para a API,
+  então o cookie é sempre da mesma origem.
 - `SameSite=Lax` protege contra CSRF vindo de outros sites; se um dia houver subdomínio de
   terceiros sob `mesa7.app`, adicionar checagem de `Origin` nas rotas que alteram dados.
 - O limitador é em memória por processo. Com mais de uma instância (Fase 2), mover para Redis.

@@ -12,7 +12,7 @@ description: Finaliza uma tarefa do Mesa 7 — roda lint, tipos e testes, confer
    just lint
    just test
    ```
-   Se mexeu no web: `pnpm --dir apps/web build`.
+   Se mexeu no web: `npm --prefix apps/web run lint`, `run typecheck`, `test` e `run build`.
 2. **Definition of Done** (`docs/planejamento.md`, seção 4.3): regras com teste, rotas com papel e tenant, teste de isolamento, funciona no celular.
 3. Se a mudança mexe em rotas, banco, pagamentos ou dados de clientes, rode a skill `revisao-seguranca`.
 4. **Docs:** marque `- [x]` nos itens concluídos de `docs/planejamento.md`; se houve decisão, use `registrar-decisao`.
