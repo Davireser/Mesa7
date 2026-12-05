@@ -26,15 +26,15 @@ npm run build
 
 ## Onde fica cada coisa
 
-| Caminho | O quê |
-|---|---|
-| `app/(acesso)/` | `/entrar` e `/cadastro` |
-| `app/painel/` | Painel do restaurante (toda página chama `obterSessao()`) |
-| `proxy.ts` | Checagem otimista: sem cookie, `/painel/*` vai para `/entrar` |
-| `lib/api.ts` | Cliente do navegador e tradução de erros da API |
-| `lib/sessao.ts` | DAL: valida a sessão na API (`/auth/eu`) no servidor |
-| `lib/esquemas.ts` | Validação dos formulários (espelha as regras do domínio) |
-| `components/` | `Campo`, `Botao`, `AvisoErro` |
+| Caminho           | O quê                                                         |
+| ----------------- | ------------------------------------------------------------- |
+| `app/(acesso)/`   | `/entrar` e `/cadastro`                                       |
+| `app/painel/`     | Painel do restaurante (toda página chama `obterSessao()`)     |
+| `proxy.ts`        | Checagem otimista: sem cookie, `/painel/*` vai para `/entrar` |
+| `lib/api.ts`      | Cliente do navegador e tradução de erros da API               |
+| `lib/sessao.ts`   | DAL: valida a sessão na API (`/auth/eu`) no servidor          |
+| `lib/esquemas.ts` | Validação dos formulários (espelha as regras do domínio)      |
+| `components/`     | `Campo`, `Botao`, `AvisoErro`                                 |
 
 > Next 16 muda bastante coisa (`proxy.ts` no lugar de `middleware.ts`, `cookies()` assíncrono,
 > Cache Components). Consulte `node_modules/next/dist/docs/` antes de seguir um exemplo antigo.
