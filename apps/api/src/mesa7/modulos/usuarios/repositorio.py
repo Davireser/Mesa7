@@ -29,10 +29,6 @@ class RepositorioUsuarios:
             raise
         return usuario
 
-    async def buscar_por_email(self, email: str) -> Usuario | None:
-        # Busca global (sem tenant): o e-mail é único na plataforma e o login não sabe o tenant.
-        return await self._sessao.scalar(select(Usuario).where(Usuario.email == email))
-
     async def buscar_no_tenant(self, tenant_id: UUID, usuario_id: UUID) -> Usuario | None:
         consulta = select(Usuario).where(Usuario.tenant_id == tenant_id, Usuario.id == usuario_id)
         return await self._sessao.scalar(consulta)

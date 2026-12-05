@@ -68,6 +68,9 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101"]  # assert é o normal em testes
+# Migrações montam DDL com constantes do código (nunca entrada de usuário); DDL não aceita
+# parâmetros de bind, então f-string é o único jeito.
+"src/mesa7/migracoes/**" = ["S608"]
 
 [tool.mypy]
 python_version = "3.12"

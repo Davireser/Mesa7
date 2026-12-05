@@ -8,7 +8,9 @@ description: Revisa mudanças do Mesa 7 com checklist de isolamento entre restau
 Rode `git diff main...HEAD` e passe por cada item. Para cada problema, indique arquivo:linha, o cenário de ataque e a correção.
 
 ## Isolamento entre restaurantes
-- [ ] Toda tabela nova tem `tenant_id NOT NULL`, RLS habilitado e está no teste de isolamento.
+- [ ] Toda tabela nova tem `tenant_id NOT NULL` (mixin `ComTenant`) e chama `ativar_rls()` na migração (o meta-teste confere).
+- [ ] A aplicação conecta como `mesa7_app`; nada roda como dono fora das migrações.
+- [ ] Nova função `SECURITY DEFINER` só quando o tenant ainda é desconhecido, com `search_path` fixo, devolvendo o mínimo e `REVOKE ... FROM PUBLIC`.
 - [ ] Toda consulta do repositório filtra por `tenant_id`; nenhum `get(id)` sem tenant.
 - [ ] `tenant_id` vem do usuário autenticado (ou do `slug` em rota pública), nunca do corpo, query ou header do cliente.
 - [ ] Recurso de outro tenant responde 404.

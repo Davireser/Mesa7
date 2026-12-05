@@ -20,7 +20,10 @@ class Configuracoes(BaseSettings):
     )
 
     ambiente: Ambiente = "local"
-    database_url: str = "postgresql+asyncpg://mesa7:mesa7@127.0.0.1:5432/mesa7"
+    # A aplicação usa um papel restrito (sem superusuário/BYPASSRLS) para o RLS valer.
+    database_url: str = "postgresql+asyncpg://mesa7_app:mesa7_app@127.0.0.1:5432/mesa7"
+    # Migrações rodam com o dono das tabelas.
+    database_url_migracoes: str = "postgresql+asyncpg://mesa7:mesa7@127.0.0.1:5432/mesa7"
     sessao_duracao_dias: int = 7
 
     @property
@@ -28,7 +31,7 @@ class Configuracoes(BaseSettings):
         """Cookie só via HTTPS fora da máquina local (em http://localhost seria recusado)."""
         return self.ambiente in ("staging", "producao")
 
-    @field_validator("database_url")
+    @field_validator("database_url", "database_url_migracoes")
     @classmethod
     def _normalizar_para_asyncpg(cls, url: str) -> str:
         """Provedores entregam `postgres://`; o SQLAlchemy async precisa do driver explícito."""

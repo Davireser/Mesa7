@@ -16,7 +16,8 @@ class _BaseDeTeste(DeclarativeBase):
 
 class _Exemplo(ComIdEDatas, _BaseDeTeste):
     __tablename__ = "_exemplo"
-    __table_args__ = (UniqueConstraint("codigo"),)
+    # TEMPORARY: o papel restrito da aplicação só pode criar tabelas temporárias.
+    __table_args__ = (UniqueConstraint("codigo"), {"prefixes": ["TEMPORARY"]})
 
     codigo: Mapped[str] = mapped_column(String(20))
 

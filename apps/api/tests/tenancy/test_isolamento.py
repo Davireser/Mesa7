@@ -1,0 +1,167 @@
+"""Isolamento entre restaurantes garantido pelo banco (Row Level Security).
+
+As consultas daqui NÃO filtram por tenant de propósito: simulam um repositório que esqueceu
+o filtro. Quem tem que barrar é o Postgres.
+"""
+
+from uuid import UUID
+
+import pytest
+from sqlalchemy import delete, func, insert, select, text, update
+from sqlalchemy.exc import DBAPIError
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
+
+from mesa7.core.db import criar_fabrica_sessoes
+from mesa7.core.tenancy import definir_tenant
+from mesa7.modulos.autenticacao.servico import DadosDeCadastro, cadastrar
+from mesa7.modulos.usuarios.models import Usuario
+
+
+async def _dois_restaurantes(sessao: AsyncSession) -> tuple[Usuario, Usuario]:
+    dono_a, _ = await cadastrar(
+        sessao,
+        DadosDeCadastro(
+            restaurante_nome="Loja A", nome="Dono A", email="a@loja-a.com.br", senha="senha-a-123"
+        ),
+    )
+    dono_b, _ = await cadastrar(
+        sessao,
+        DadosDeCadastro(
+            restaurante_nome="Loja B", nome="Dono B", email="b@loja-b.com.br", senha="senha-b-123"
+        ),
+    )
+    return dono_a, dono_b
+
+
+async def _usuarios_visiveis(sessao: AsyncSession) -> set[UUID]:
+    return set(await sessao.scalars(select(Usuario.id)))
+
+
+# ---------- garantias sobre o próprio banco ----------
+
+
+async def test_papel_da_aplicacao_nao_ignora_rls(sessao: AsyncSession) -> None:
+    linha = (
+        await sessao.execute(
+            text(
+                "SELECT r.rolsuper, r.rolbypassrls, t.tableowner = current_user AS dono "
+                "FROM pg_roles r, pg_tables t "
+                "WHERE r.rolname = current_user AND t.tablename = 'usuarios'"
+            )
+        )
+    ).one()
+
+    assert linha.rolsuper is False, "superusuário ignora RLS"
+    assert linha.rolbypassrls is False, "BYPASSRLS ignora RLS"
+    assert linha.dono is False, "o dono da tabela ignora RLS (sem FORCE)"
+
+
+async def test_toda_tabela_com_tenant_tem_rls_e_politica(sessao: AsyncSession) -> None:
+    """Rede de segurança: tabela nova com tenant_id e sem RLS quebra a CI."""
+    sem_protecao = await sessao.scalars(
+        text("""
+            SELECT c.table_name
+            FROM information_schema.columns c
+            JOIN pg_class pc ON pc.relname = c.table_name
+            JOIN pg_namespace n ON n.oid = pc.relnamespace AND n.nspname = c.table_schema
+            WHERE c.table_schema = 'public' AND c.column_name = 'tenant_id'
+              AND (NOT pc.relrowsecurity
+                   OR NOT EXISTS (SELECT 1 FROM pg_policies p
+                                  WHERE p.schemaname = 'public' AND p.tablename = c.table_name))
+            ORDER BY 1
+        """)
+    )
+
+    assert list(sem_protecao) == []
+
+
+# ---------- leitura ----------
+
+
+async def test_sem_tenant_definido_nao_ve_nada(sessao: AsyncSession) -> None:
+    await _dois_restaurantes(sessao)
+
+    await definir_tenant(sessao, None)
+
+    assert await sessao.scalar(select(func.count()).select_from(Usuario)) == 0
+
+
+async def test_cada_restaurante_ve_so_os_proprios_usuarios(sessao: AsyncSession) -> None:
+    dono_a, dono_b = await _dois_restaurantes(sessao)
+
+    await definir_tenant(sessao, dono_a.tenant_id)
+    assert await _usuarios_visiveis(sessao) == {dono_a.id}
+
+    await definir_tenant(sessao, dono_b.tenant_id)
+    assert await _usuarios_visiveis(sessao) == {dono_b.id}
+
+
+# ---------- escrita ----------
+
+
+async def test_nao_altera_usuario_de_outro_restaurante(sessao: AsyncSession) -> None:
+    dono_a, dono_b = await _dois_restaurantes(sessao)
+    await definir_tenant(sessao, dono_a.tenant_id)
+
+    resultado = await sessao.execute(
+        update(Usuario).where(Usuario.id == dono_b.id).values(nome="Invadido")
+    )
+
+    assert resultado.rowcount == 0  # type: ignore[attr-defined]
+    await definir_tenant(sessao, dono_b.tenant_id)
+    assert await sessao.scalar(select(Usuario.nome).where(Usuario.id == dono_b.id)) == "Dono B"
+
+
+async def test_nao_apaga_usuario_de_outro_restaurante(sessao: AsyncSession) -> None:
+    dono_a, dono_b = await _dois_restaurantes(sessao)
+    await definir_tenant(sessao, dono_a.tenant_id)
+
+    resultado = await sessao.execute(delete(Usuario).where(Usuario.id == dono_b.id))
+
+    assert resultado.rowcount == 0  # type: ignore[attr-defined]
+
+
+async def test_nao_insere_dado_em_outro_restaurante(sessao: AsyncSession) -> None:
+    dono_a, dono_b = await _dois_restaurantes(sessao)
+    await definir_tenant(sessao, dono_a.tenant_id)
+
+    with pytest.raises(DBAPIError, match="row-level security"):
+        async with sessao.begin_nested():
+            await sessao.execute(
+                insert(Usuario).values(
+                    tenant_id=dono_b.tenant_id,
+                    nome="Intruso",
+                    email="intruso@loja-a.com.br",
+                    senha_hash="x",
+                    papel="dono",
+                )
+            )
+
+
+# ---------- o tenant acompanha a sessão entre transações ----------
+
+
+async def test_tenant_continua_valendo_depois_de_um_commit_real(engine: AsyncEngine) -> None:
+    """Sem o gancho de transação, o set_config local se perderia no commit."""
+    tenant = UUID("11111111-1111-1111-1111-111111111111")
+    async with criar_fabrica_sessoes(engine)() as sessao:
+        await definir_tenant(sessao, tenant)
+        await sessao.execute(text("SELECT 1"))
+        await sessao.commit()  # commit de verdade: nova transação depois daqui
+
+        valor = await sessao.scalar(text("SELECT current_setting('app.tenant_id', true)"))
+
+    assert valor == str(tenant)
+
+
+async def test_tenant_nao_vaza_para_a_proxima_sessao_do_pool(engine: AsyncEngine) -> None:
+    fabrica = criar_fabrica_sessoes(engine)
+    async with fabrica() as primeira:
+        await definir_tenant(primeira, UUID("22222222-2222-2222-2222-222222222222"))
+        await primeira.execute(text("SELECT 1"))
+        await primeira.commit()
+
+    async with fabrica() as segunda:
+        valor = await segunda.scalar(text("SELECT current_setting('app.tenant_id', true)"))
+
+    assert not valor

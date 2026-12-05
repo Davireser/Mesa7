@@ -32,7 +32,7 @@ def _executar(conexao: Connection) -> None:
 def rodar_offline() -> None:
     """Gera o SQL sem conectar (alembic upgrade head --sql), útil para revisar."""
     context.configure(
-        url=obter_configuracoes().database_url,
+        url=obter_configuracoes().database_url_migracoes,
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
@@ -42,7 +42,7 @@ def rodar_offline() -> None:
 
 
 async def _rodar_online_async() -> None:
-    engine = criar_engine(obter_configuracoes())
+    engine = criar_engine(obter_configuracoes(), para_migracoes=True)
     async with engine.connect() as conexao:
         await conexao.run_sync(_executar)
     await engine.dispose()

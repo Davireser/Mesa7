@@ -15,22 +15,33 @@ from mesa7.migracoes import config_alembic
 
 URL_BANCO_TESTE = os.environ.get(
     "MESA7_DATABASE_URL_TESTE",
+    "postgresql+asyncpg://mesa7_app:mesa7_app@127.0.0.1:5432/mesa7_test",
+)
+URL_BANCO_TESTE_MIGRACOES = os.environ.get(
+    "MESA7_DATABASE_URL_MIGRACOES_TESTE",
     "postgresql+asyncpg://mesa7:mesa7@127.0.0.1:5432/mesa7_test",
 )
 
 
 @pytest.fixture(scope="session")
 def config() -> Configuracoes:
-    url = make_url(URL_BANCO_TESTE)
     # Trava de segurança: os testes apagam e recriam dados; nunca rodar fora de um banco *_test.
-    if not (url.database or "").endswith("_test"):
-        raise RuntimeError(f"Banco de teste precisa terminar em '_test', recebido: {url.database}")
-    return Configuracoes(_env_file=None, ambiente="teste", database_url=URL_BANCO_TESTE)  # type: ignore[call-arg]
+    for url in (URL_BANCO_TESTE, URL_BANCO_TESTE_MIGRACOES):
+        banco = make_url(url).database or ""
+        if not banco.endswith("_test"):
+            raise RuntimeError(f"Banco de teste precisa terminar em '_test', recebido: {banco}")
+    return Configuracoes(  # type: ignore[call-arg]
+        _env_file=None,
+        ambiente="teste",
+        database_url=URL_BANCO_TESTE,
+        database_url_migracoes=URL_BANCO_TESTE_MIGRACOES,
+    )
 
 
 @pytest.fixture(scope="session")
-async def engine(config: Configuracoes) -> AsyncIterator[AsyncEngine]:
-    engine = criar_engine(config)
+async def engine_dono(config: Configuracoes) -> AsyncIterator[AsyncEngine]:
+    """Conexão como dono das tabelas: só para migrações e testes de migração."""
+    engine = criar_engine(config, para_migracoes=True)
 
     def _migrar(conexao: Connection) -> None:
         command.upgrade(config_alembic(conexao), "head")
@@ -38,6 +49,14 @@ async def engine(config: Configuracoes) -> AsyncIterator[AsyncEngine]:
     # O banco de teste é montado pelas migrações (não por create_all): toda rodada as testa.
     async with engine.begin() as conexao:
         await conexao.run_sync(_migrar)
+    yield engine
+    await engine.dispose()
+
+
+@pytest.fixture(scope="session")
+async def engine(config: Configuracoes, engine_dono: AsyncEngine) -> AsyncIterator[AsyncEngine]:
+    """Conexão com o papel restrito da aplicação: é com ela que o RLS é testado de verdade."""
+    engine = criar_engine(config)
     yield engine
     await engine.dispose()
 

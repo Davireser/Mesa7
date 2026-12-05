@@ -8,6 +8,7 @@ Requer [uv](https://docs.astral.sh/uv/) e Docker. O Python 3.12 é instalado aut
 
 ```bash
 # 1. Banco (na raiz do repositório): sobe Postgres com os bancos mesa7 e mesa7_test
+#    e o papel restrito mesa7_app (scripts em infra/postgres/init, só no primeiro start)
 docker compose -f infra/docker-compose.yml up -d --wait
 
 # 2. API
@@ -21,6 +22,20 @@ uv run python -m uvicorn mesa7.main:app --reload       # http://127.0.0.1:8000/d
 > No Windows com Controle de Aplicativo/Smart App Control ativo, os executáveis
 > gerados dentro de `.venv\Scripts` (como `uvicorn.exe`) podem ser bloqueados.
 > Por isso usamos `python -m <ferramenta>`, que roda pelo interpretador já confiável.
+
+### Papéis do banco
+
+| Papel | Usado por | Pode |
+|---|---|---|
+| `mesa7` (dono) | Alembic (`MESA7_DATABASE_URL_MIGRACOES`) | Criar/alterar tabelas |
+| `mesa7_app` | A API (`MESA7_DATABASE_URL`) | Só ler/gravar dados, sempre sob RLS |
+
+Se o volume do Docker foi criado antes do papel existir, crie-o uma vez:
+
+```bash
+docker compose -f infra/docker-compose.yml exec -T postgres psql -U mesa7 -d mesa7 \
+  -f - < infra/postgres/init/00-papel-da-aplicacao.sql
+```
 
 ## Saúde
 
@@ -57,6 +72,13 @@ Regras e serviços levantam erros de domínio (`mesa7.core.erros`: `Invalido`, `
 
 Serviços não fazem commit; quem chama controla a transação
 (ver `docs/decisoes/0001-transacao-controlada-por-quem-chama.md`).
+
+## Isolamento entre restaurantes
+
+Toda rota que usa `usuario_atual` já deixa a sessão do banco restrita ao restaurante do
+usuário (`definir_tenant`). O Postgres aplica Row Level Security nas tabelas com `tenant_id`:
+mesmo uma consulta sem filtro só enxerga dados daquele restaurante. Os repositórios
+continuam filtrando por `tenant_id` (o RLS é a segunda camada). Detalhes no ADR 0003.
 
 ## Migrações
 

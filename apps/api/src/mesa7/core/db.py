@@ -17,10 +17,14 @@ from mesa7.core.config import Configuracoes
 _TIMEOUT_CONEXAO_SEGUNDOS = 5
 
 
-def criar_engine(config: Configuracoes) -> AsyncEngine:
-    """Cria o engine. Não abre conexão: isso só acontece no primeiro uso."""
+def criar_engine(config: Configuracoes, *, para_migracoes: bool = False) -> AsyncEngine:
+    """Cria o engine. Não abre conexão: isso só acontece no primeiro uso.
+
+    `para_migracoes=True` usa o papel dono das tabelas; o padrão é o papel restrito da app.
+    """
+    url = config.database_url_migracoes if para_migracoes else config.database_url
     return create_async_engine(
-        config.database_url,
+        url,
         pool_pre_ping=True,
         connect_args={"timeout": _TIMEOUT_CONEXAO_SEGUNDOS},
     )

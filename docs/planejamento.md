@@ -250,6 +250,7 @@ gantt
 - [ ] Registrar as decisões da seção 8 em `docs/decisoes/`
   - [x] [[decisoes/0001-transacao-controlada-por-quem-chama|0001: transação controlada por quem chama]]
   - [x] [[decisoes/0002-sessao-com-token-opaco-em-cookie|0002: sessão com token opaco em cookie]] (resolve "Auth" da seção 8)
+  - [x] [[decisoes/0003-isolamento-por-tenant-com-rls|0003: isolamento por tenant com RLS]]
 
 #### 0.2 Esqueleto do monorepo
 - [x] `apps/api` com uv, FastAPI, rota `/saude`
@@ -267,8 +268,8 @@ gantt
 
 #### 0.4 Banco e migrações
 - [x] SQLAlchemy async + Alembic
-- [ ] Modelo base: `id` (UUID), `tenant_id`, `criado_em`, `atualizado_em` (feito sem `tenant_id`; ele entra com a tabela `restaurantes`)
-- [ ] Sessão que executa `SET LOCAL app.tenant_id` por requisição (para o RLS)
+- [x] Modelo base: `id` (UUID), `tenant_id` (mixin `ComTenant`), `criado_em`, `atualizado_em`
+- [x] Sessão que executa `SET LOCAL app.tenant_id` por requisição (para o RLS)
 
 #### 0.5 Auth e multi-tenant
 - [x] Tabela `restaurantes` (tenant, com `slug`), regras de slug e rota pública por slug
@@ -277,8 +278,8 @@ gantt
 - [x] Cadastro do restaurante + primeiro usuário (dono)
 - [x] Login com cookie `httpOnly`, `Secure`, `SameSite`; senha com argon2
 - [x] Dependência `usuario_atual` / `tenant_atual` e checagem de papel por rota
-- [ ] Políticas de RLS nas tabelas de negócio
-- [ ] **Teste de isolamento:** restaurante A não lê nem altera dados do B
+- [x] Políticas de RLS nas tabelas de negócio
+- [x] **Teste de isolamento:** restaurante A não lê nem altera dados do B
 - [x] Rate limit no login
 - [ ] Tela de login e casca do painel no Next.js
 
