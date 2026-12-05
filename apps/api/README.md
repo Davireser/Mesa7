@@ -29,6 +29,23 @@ uv run python -m uvicorn mesa7.main:app --reload       # http://127.0.0.1:8000/d
 | `GET /saude` | O processo está vivo (não toca no banco) |
 | `GET /saude/pronto` | Pronto para atender: `200` se o banco responde, `503` se não |
 
+## Rotas
+
+| Rota | Acesso | O que faz |
+|---|---|---|
+| `GET /saude`, `GET /saude/pronto` | público | Saúde do processo e do banco |
+| `GET /publico/restaurantes/{slug}` | público | Dados públicos do restaurante |
+| `POST /cadastro` | público (5/h por IP) | Cria restaurante + dono e já entra logado |
+| `POST /auth/login` | público (5 falhas/15 min) | Entra; grava o cookie `mesa7_sessao` |
+| `POST /auth/sair` | logado | Encerra a sessão no banco e apaga o cookie |
+| `GET /auth/eu` | logado | Usuário e restaurante da sessão |
+
+Para exigir papel numa rota: `Depends(requer_papel(Papel.DONO, Papel.GERENTE))`.
+Detalhes de segurança da sessão: `docs/decisoes/0002-sessao-com-token-opaco-em-cookie.md`.
+
+> Em produção (atrás do proxy do Railway), rode o uvicorn com `--proxy-headers` para o
+> limitador de tentativas enxergar o IP real do cliente.
+
 ## Erros
 
 Regras e serviços levantam erros de domínio (`mesa7.core.erros`: `Invalido`, `NaoEncontrado`,
@@ -66,7 +83,9 @@ src/mesa7/
 │   └── saude.py     # /saude e /saude/pronto
 ├── migracoes/       # Alembic (env.py + versions/)
 └── modulos/
-    └── restaurantes/  # tenant: regras de slug, modelo, repositório, serviço, rota pública
+    ├── restaurantes/  # tenant: regras de slug, modelo, repositório, serviço, rota pública
+    ├── usuarios/      # regras de e-mail/senha/nome, papéis, modelo e repositório
+    └── autenticacao/  # cadastro, login, sessões, dependências usuario_atual/requer_papel
 tests/
 └── conftest.py      # banco de teste via migrações + transação desfeita a cada teste
 ```

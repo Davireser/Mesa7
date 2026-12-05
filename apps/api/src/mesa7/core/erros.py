@@ -36,12 +36,35 @@ class Conflito(ErroDeDominio):
     status_http = status.HTTP_409_CONFLICT
 
 
+class NaoAutenticado(ErroDeDominio):
+    codigo = "nao_autenticado"
+    status_http = status.HTTP_401_UNAUTHORIZED
+
+
+class SemPermissao(ErroDeDominio):
+    codigo = "sem_permissao"
+    status_http = status.HTTP_403_FORBIDDEN
+
+
+class MuitasTentativas(ErroDeDominio):
+    codigo = "muitas_tentativas"
+    status_http = status.HTTP_429_TOO_MANY_REQUESTS
+
+    def __init__(self, mensagem: str, *, segundos_para_liberar: int) -> None:
+        super().__init__(mensagem)
+        self.segundos_para_liberar = segundos_para_liberar
+
+
 async def _tratar_erro_de_dominio(_: Request, erro: Exception) -> JSONResponse:
     if not isinstance(erro, ErroDeDominio):  # pragma: no cover - só registrado para ErroDeDominio
         raise TypeError(f"Tratador recebeu erro inesperado: {type(erro).__name__}")
+    cabecalhos = {}
+    if isinstance(erro, MuitasTentativas):
+        cabecalhos["Retry-After"] = str(erro.segundos_para_liberar)
     return JSONResponse(
         status_code=erro.status_http,
         content={"erro": {"codigo": erro.codigo, "mensagem": erro.mensagem}},
+        headers=cabecalhos,
     )
 
 

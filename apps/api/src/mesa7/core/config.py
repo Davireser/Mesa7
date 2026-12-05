@@ -21,6 +21,12 @@ class Configuracoes(BaseSettings):
 
     ambiente: Ambiente = "local"
     database_url: str = "postgresql+asyncpg://mesa7:mesa7@127.0.0.1:5432/mesa7"
+    sessao_duracao_dias: int = 7
+
+    @property
+    def cookie_seguro(self) -> bool:
+        """Cookie só via HTTPS fora da máquina local (em http://localhost seria recusado)."""
+        return self.ambiente in ("staging", "producao")
 
     @field_validator("database_url")
     @classmethod

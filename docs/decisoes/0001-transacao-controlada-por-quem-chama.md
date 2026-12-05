@@ -36,5 +36,10 @@ continuar utilizável depois do erro.
 
 - Serviços podem ser combinados num mesmo caso de uso (cadastro = restaurante + dono).
 - Testes rodam tudo dentro de uma transação desfeita no final.
-- Rotas que alteram dados precisam fazer `commit`; um teste de rota que lê o dado de volta
-  numa nova requisição pega o esquecimento.
+- Rotas que alteram dados precisam fazer `commit`. Os testes de rota usam a fixture
+  `commits` (espião do `commit`) para provar que ele aconteceu.
+
+> [!note] Correção (2026-12-04)
+> A versão original dizia que ler o dado de volta numa nova requisição pegaria um commit
+> esquecido. Não pega: nos testes, app e teste compartilham a mesma sessão. Por isso foi
+> criada a fixture `commits`. A decisão em si não mudou.

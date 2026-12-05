@@ -249,6 +249,7 @@ gantt
 - [ ] Proteger a `main`
 - [ ] Registrar as decisões da seção 8 em `docs/decisoes/`
   - [x] [[decisoes/0001-transacao-controlada-por-quem-chama|0001: transação controlada por quem chama]]
+  - [x] [[decisoes/0002-sessao-com-token-opaco-em-cookie|0002: sessão com token opaco em cookie]] (resolve "Auth" da seção 8)
 
 #### 0.2 Esqueleto do monorepo
 - [x] `apps/api` com uv, FastAPI, rota `/saude`
@@ -271,14 +272,14 @@ gantt
 
 #### 0.5 Auth e multi-tenant
 - [x] Tabela `restaurantes` (tenant, com `slug`), regras de slug e rota pública por slug
-- [ ] Tabela `usuarios`
-- [ ] Papéis: `dono`, `gerente`, `atendente`, `entregador`
-- [ ] Cadastro do restaurante + primeiro usuário (dono)
-- [ ] Login com cookie `httpOnly`, `Secure`, `SameSite`; senha com argon2
-- [ ] Dependência `usuario_atual` / `tenant_atual` e checagem de papel por rota
+- [x] Tabela `usuarios`
+- [x] Papéis: `dono`, `gerente`, `atendente`, `entregador`
+- [x] Cadastro do restaurante + primeiro usuário (dono)
+- [x] Login com cookie `httpOnly`, `Secure`, `SameSite`; senha com argon2
+- [x] Dependência `usuario_atual` / `tenant_atual` e checagem de papel por rota
 - [ ] Políticas de RLS nas tabelas de negócio
 - [ ] **Teste de isolamento:** restaurante A não lê nem altera dados do B
-- [ ] Rate limit no login
+- [x] Rate limit no login
 - [ ] Tela de login e casca do painel no Next.js
 
 #### 0.6 Deploy de staging
@@ -433,7 +434,7 @@ Cada decisão vira um arquivo em `docs/decisoes/` (skill [[skills/registrar-deci
 | Decisão | Recomendação | Motivo | Até |
 |---|---|---|---|
 | Monorepo ou separados | **Monorepo** | Um dev, uma CI, PRs completos | Fase 0.2 |
-| Auth | **Auth própria no FastAPI** (fastapi-users ou JWT em cookie) | O backend já controla tenant, papéis e RLS; evita duas fontes de verdade | Fase 0.5 |
+| Auth | ✅ **Auth própria no FastAPI**, token opaco em cookie ([[decisoes/0002-sessao-com-token-opaco-em-cookie\|ADR 0002]]) | O backend já controla tenant, papéis e RLS; evita duas fontes de verdade | Fase 0.5 |
 | Banco | **Neon** (ou Postgres do Railway) | Só precisamos do Postgres; branches de banco ajudam no staging | Fase 0.4 |
 | Tempo real | **Server-Sent Events** | Painel só recebe eventos; mais simples que WebSocket e funciona bem atrás de proxy | Fase 1.4 |
 | Impressão | **Navegador** (`window.print` + CSS 80 mm) | Zero instalação; agente local só se os pilotos pedirem | Fase 1.7 |

@@ -75,3 +75,21 @@ def app(config: Configuracoes, sessao: AsyncSession) -> FastAPI:
 async def cliente(app: FastAPI) -> AsyncIterator[AsyncClient]:
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
         yield c
+
+
+@pytest.fixture
+def commits(sessao: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> list[None]:
+    """Espião do commit: prova que a rota confirmou a transação (ADR 0001).
+
+    Necessário porque, nos testes, app e teste compartilham a mesma sessão: ler o dado de
+    volta não pegaria um commit esquecido.
+    """
+    chamadas: list[None] = []
+    commit_original = sessao.commit
+
+    async def _commit_espiao() -> None:
+        chamadas.append(None)
+        await commit_original()
+
+    monkeypatch.setattr(sessao, "commit", _commit_espiao)
+    return chamadas

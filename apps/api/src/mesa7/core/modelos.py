@@ -3,7 +3,7 @@
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import DateTime, MetaData, func, text
+from sqlalchemy import DateTime, ForeignKey, MetaData, func, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 # Nomes previsíveis para constraints e índices: o Alembic precisa deles para alterar/remover depois.
@@ -31,4 +31,15 @@ class ComIdEDatas:
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     atualizado_em: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class ComTenant:
+    """Coluna tenant_id: obrigatória em toda tabela de negócio (dados de um restaurante).
+
+    RESTRICT: não dá para apagar um restaurante que ainda tem dados; desativar é o caminho.
+    """
+
+    tenant_id: Mapped[UUID] = mapped_column(
+        ForeignKey("restaurantes.id", ondelete="RESTRICT"), index=True
     )
