@@ -25,3 +25,10 @@ repos:
           "import sys; sys.exit('Arquivo sensivel no commit - ' + ', '.join(sys.argv[1:]))"
         language: system
         files: (^|/)\.env$|\.pem$|id_rsa
+      - id: prettier-web
+        name: prettier (web)
+        # Prettier do package-lock (mesma versão da CI), sem download; requer `npm ci` em apps/web.
+        entry: node apps/web/scripts/prettier-pre-commit.mjs
+        language: system
+        files: ^apps/web/
+        exclude: ^apps/web/package-lock\.json$
