@@ -1,0 +1,27 @@
+# Checagens rápidas antes de cada commit. A CI roda tudo de novo (ela é a garantia final).
+# Instalar uma vez:  uv run --project apps/api python -m pre_commit install
+#
+# Hooks "local": usam o ruff do uv.lock (mesma versão da CI) e evitam baixar executáveis
+# para o cache do pre-commit, que o Controle de Aplicativo do Windows pode bloquear.
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff (lint)
+        entry: uv run --project apps/api python -m ruff check --fix --force-exclude
+        language: system
+        types_or: [python, pyi]
+        files: ^apps/api/
+      - id: ruff-format
+        name: ruff (formatação)
+        entry: uv run --project apps/api python -m ruff format --force-exclude
+        language: system
+        types_or: [python, pyi]
+        files: ^apps/api/
+      - id: segredos
+        name: bloquear chaves privadas e .env
+        entry: >-
+          uv run --project apps/api python -c
+          "import sys; sys.exit('Arquivo sensivel no commit - ' + ', '.join(sys.argv[1:]))"
+        language: system
+        files: (^|/)\.env$|\.pem$|id_rsa

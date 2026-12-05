@@ -262,9 +262,9 @@ gantt
 #### 0.3 Qualidade e CI
 - [x] Ruff, mypy, pytest configurados no backend
 - [ ] ESLint, Prettier, `tsc` no frontend
-- [ ] pre-commit
-- [ ] GitHub Actions: lint + tipos + testes (com Postgres de serviço) + build do web
-- [ ] Dependabot
+- [x] pre-commit (hooks locais com o ruff do `uv.lock`)
+- [x] GitHub Actions: lint + tipos + testes (com Postgres de serviço) — falta o build do web, quando ele existir
+- [x] Dependabot (uv e GitHub Actions)
 
 #### 0.4 Banco e migrações
 - [x] SQLAlchemy async + Alembic

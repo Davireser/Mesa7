@@ -1,5 +1,7 @@
 # Mesa 7
 
+[![CI](https://github.com/Davireser/Mesa7/actions/workflows/ci.yml/badge.svg)](https://github.com/Davireser/Mesa7/actions/workflows/ci.yml)
+
 > Do pedido à entrega, sabendo quanto cada pedido dá de lucro.
 
 Plataforma de operação para restaurantes, lanchonetes e sanduicherias: cardápio digital, pedidos, Pix, delivery próprio, mesa por QR code, lucro por pedido e fidelidade.
@@ -14,4 +16,5 @@ A pasta [`docs/`](docs/) é um vault do Obsidian.
 
 ## Status
 
-Fase 0: fundação (documentação e esqueleto do projeto).
+Fase 0: fundação. Backend com banco, cadastro, login e isolamento entre restaurantes (RLS),
+testado na CI a cada push. Veja o [README da API](apps/api/README.md) para rodar localmente.

@@ -114,6 +114,13 @@ tests/
 
 ## Qualidade
 
+A CI (`.github/workflows/ci.yml`) roda lint, formatação, tipos e testes com Postgres a cada push.
+Para rodar as checagens rápidas antes de cada commit, instale o pre-commit uma vez (na raiz):
+
+```bash
+uv run --project apps/api python -m pre_commit install
+```
+
 ```bash
 uv run pytest            # testes (precisam do Postgres do Docker no ar)
 uv run ruff check .      # lint
