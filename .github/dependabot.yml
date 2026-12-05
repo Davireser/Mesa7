@@ -24,3 +24,15 @@ updates:
         patterns: ["*"]
     commit-message:
       prefix: ci(deps)
+
+  - package-ecosystem: npm
+    directory: /apps/web
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      web-menores:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: chore(deps)
