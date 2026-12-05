@@ -1,0 +1,11 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+/* Tema claro por enquanto: o modo escuro entra junto com o design do painel. */
+body {
+  @apply bg-stone-50 font-sans text-stone-900;
+}

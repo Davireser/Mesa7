@@ -31,3 +31,6 @@ Thumbs.db
 desktop.ini
 .vscode/*
 !.vscode/extensions.json
+
+# Claude Code (o launch.json é compartilhado; preferências locais não)
+.claude/settings.local.json
