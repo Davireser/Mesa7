@@ -4,7 +4,6 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from mesa7.core.tenancy import definir_tenant
-from mesa7.modulos.autenticacao.servico import DadosDeCadastro, cadastrar
 from mesa7.modulos.catalogo import regras
 from mesa7.modulos.catalogo.models import Categoria
 from mesa7.modulos.catalogo.regras import (
@@ -28,26 +27,7 @@ from mesa7.modulos.catalogo.servico import (
     reordenar_categorias,
     reordenar_itens,
 )
-
-
-async def _restaurante(sessao: AsyncSession, letra: str) -> UUID:
-    _, restaurante = await cadastrar(
-        sessao,
-        DadosDeCadastro(
-            restaurante_nome=f"Loja {letra}",
-            nome=f"Dono {letra}",
-            email=f"{letra}@loja-{letra}.com.br",
-            senha="senha-forte-123",
-        ),
-    )
-    return restaurante.id
-
-
-@pytest.fixture
-async def loja(sessao: AsyncSession) -> UUID:
-    tenant = await _restaurante(sessao, "a")
-    await definir_tenant(sessao, tenant)
-    return tenant
+from tests.modulos.catalogo.ajudantes import criar_restaurante
 
 
 @pytest.fixture
@@ -227,8 +207,8 @@ async def test_reordenar_categoria_inexistente(sessao: AsyncSession, loja: UUID)
 
 
 async def test_nao_mexe_em_item_de_outro_restaurante(sessao: AsyncSession) -> None:
-    a = await _restaurante(sessao, "a")
-    b = await _restaurante(sessao, "b")
+    a = await criar_restaurante(sessao, "a")
+    b = await criar_restaurante(sessao, "b")
     await definir_tenant(sessao, a)
     categoria_a = await criar_categoria(sessao, a, "Lanches")
     item_a = await criar_item(sessao, a, _item(categoria_a, "X-Burger"))

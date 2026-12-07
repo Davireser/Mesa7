@@ -43,3 +43,38 @@ class ItemSaida(BaseModel):
 
 class DisponibilidadeEntrada(BaseModel):
     disponivel: bool
+
+
+class GrupoEntrada(BaseModel):
+    nome: str = Field(max_length=200)
+    minimo: int
+    maximo: int
+
+
+class GrupoResumo(BaseModel):
+    id: UUID
+    nome: str
+    minimo: int
+    maximo: int
+
+
+class OpcaoEntrada(BaseModel):
+    nome: str = Field(max_length=200)
+    preco_centavos: int
+
+
+class OpcaoSaida(BaseModel):
+    id: UUID
+    grupo_id: UUID
+    nome: str
+    preco_centavos: int
+    disponivel: bool
+    posicao: int
+
+
+class GrupoSaida(GrupoResumo):
+    opcoes: list[OpcaoSaida]
+
+
+class GruposDoItemEntrada(BaseModel):
+    ids: list[UUID] = Field(max_length=100)

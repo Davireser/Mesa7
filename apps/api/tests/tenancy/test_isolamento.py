@@ -14,7 +14,13 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 from mesa7.core.db import criar_fabrica_sessoes
 from mesa7.core.tenancy import definir_tenant
 from mesa7.modulos.autenticacao.servico import DadosDeCadastro, cadastrar
-from mesa7.modulos.catalogo.models import Categoria, Item
+from mesa7.modulos.catalogo.models import (
+    Categoria,
+    GrupoAdicionais,
+    Item,
+    ItemGrupo,
+    OpcaoAdicional,
+)
 from mesa7.modulos.usuarios.models import Usuario
 
 
@@ -257,3 +263,76 @@ async def test_cada_restaurante_ve_so_os_proprios_itens(sessao: AsyncSession) ->
 
     await definir_tenant(sessao, dono_a.tenant_id)
     assert list(await sessao.scalars(select(Item.nome))) == ["Item de Dono A"]
+
+
+async def test_adicionais_nao_apontam_para_grupo_de_outro_restaurante(
+    sessao: AsyncSession,
+) -> None:
+    """Opção e ligação item<->grupo usam chave composta: grupo alheio é barrado no banco."""
+    dono_a, dono_b = await _dois_restaurantes(sessao)
+    await definir_tenant(sessao, dono_b.tenant_id)
+    grupo_b = await sessao.scalar(
+        insert(GrupoAdicionais)
+        .values(tenant_id=dono_b.tenant_id, nome="Adicionais da B", minimo=0, maximo=3)
+        .returning(GrupoAdicionais.id)
+    )
+    await definir_tenant(sessao, dono_a.tenant_id)
+    categoria_a = await sessao.scalar(
+        insert(Categoria)
+        .values(tenant_id=dono_a.tenant_id, nome="Lanches", posicao=0)
+        .returning(Categoria.id)
+    )
+    item_a = await sessao.scalar(
+        insert(Item)
+        .values(
+            tenant_id=dono_a.tenant_id,
+            categoria_id=categoria_a,
+            nome="X-Burger",
+            preco_centavos=100,
+            posicao=0,
+        )
+        .returning(Item.id)
+    )
+
+    with pytest.raises(IntegrityError, match="fk_opcoes_adicionais_tenant_id_grupos_adicionais"):
+        async with sessao.begin_nested():
+            await sessao.execute(
+                insert(OpcaoAdicional).values(
+                    tenant_id=dono_a.tenant_id,
+                    grupo_id=grupo_b,
+                    nome="Intrusa",
+                    preco_centavos=0,
+                    posicao=0,
+                )
+            )
+    with pytest.raises(IntegrityError, match="fk_itens_grupos_tenant_id_grupos_adicionais"):
+        async with sessao.begin_nested():
+            await sessao.execute(
+                insert(ItemGrupo).values(
+                    tenant_id=dono_a.tenant_id, item_id=item_a, grupo_id=grupo_b, posicao=0
+                )
+            )
+
+
+async def test_cada_restaurante_ve_so_os_proprios_grupos(sessao: AsyncSession) -> None:
+    dono_a, dono_b = await _dois_restaurantes(sessao)
+    for dono in (dono_a, dono_b):
+        await definir_tenant(sessao, dono.tenant_id)
+        grupo = await sessao.scalar(
+            insert(GrupoAdicionais)
+            .values(tenant_id=dono.tenant_id, nome=f"Grupo de {dono.nome}", minimo=0, maximo=1)
+            .returning(GrupoAdicionais.id)
+        )
+        await sessao.execute(
+            insert(OpcaoAdicional).values(
+                tenant_id=dono.tenant_id,
+                grupo_id=grupo,
+                nome=f"Opção de {dono.nome}",
+                preco_centavos=0,
+                posicao=0,
+            )
+        )
+
+    await definir_tenant(sessao, dono_a.tenant_id)
+    assert list(await sessao.scalars(select(GrupoAdicionais.nome))) == ["Grupo de Dono A"]
+    assert list(await sessao.scalars(select(OpcaoAdicional.nome))) == ["Opção de Dono A"]

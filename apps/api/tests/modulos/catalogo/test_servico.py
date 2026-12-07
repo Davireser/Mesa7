@@ -4,7 +4,6 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from mesa7.core.tenancy import definir_tenant
-from mesa7.modulos.autenticacao.servico import DadosDeCadastro, cadastrar
 from mesa7.modulos.catalogo import regras
 from mesa7.modulos.catalogo.regras import (
     LimiteDeCategorias,
@@ -21,26 +20,7 @@ from mesa7.modulos.catalogo.servico import (
     renomear_categoria,
     reordenar_categorias,
 )
-
-
-async def _restaurante(sessao: AsyncSession, letra: str) -> UUID:
-    _, restaurante = await cadastrar(
-        sessao,
-        DadosDeCadastro(
-            restaurante_nome=f"Loja {letra}",
-            nome=f"Dono {letra}",
-            email=f"{letra}@loja-{letra}.com.br",
-            senha="senha-forte-123",
-        ),
-    )
-    return restaurante.id
-
-
-@pytest.fixture
-async def loja(sessao: AsyncSession) -> UUID:
-    tenant = await _restaurante(sessao, "a")
-    await definir_tenant(sessao, tenant)
-    return tenant
+from tests.modulos.catalogo.ajudantes import criar_restaurante
 
 
 async def _nomes(sessao: AsyncSession, tenant: UUID) -> list[str]:
@@ -80,8 +60,8 @@ async def test_nome_repetido_ignora_maiusculas(sessao: AsyncSession, loja: UUID)
 
 
 async def test_restaurantes_diferentes_podem_repetir_nome(sessao: AsyncSession) -> None:
-    a = await _restaurante(sessao, "a")
-    b = await _restaurante(sessao, "b")
+    a = await criar_restaurante(sessao, "a")
+    b = await criar_restaurante(sessao, "b")
 
     await definir_tenant(sessao, a)
     await criar_categoria(sessao, a, "Lanches")
@@ -194,8 +174,8 @@ async def test_reordenar_com_lista_errada(sessao: AsyncSession, loja: UUID) -> N
 
 
 async def test_nao_mexe_em_categoria_de_outro_restaurante(sessao: AsyncSession) -> None:
-    a = await _restaurante(sessao, "a")
-    b = await _restaurante(sessao, "b")
+    a = await criar_restaurante(sessao, "a")
+    b = await criar_restaurante(sessao, "b")
     await definir_tenant(sessao, a)
     da_loja_a = await criar_categoria(sessao, a, "Lanches")
 
@@ -210,8 +190,8 @@ async def test_nao_mexe_em_categoria_de_outro_restaurante(sessao: AsyncSession) 
 
 
 async def test_repositorio_exige_sessao_do_mesmo_restaurante(sessao: AsyncSession) -> None:
-    a = await _restaurante(sessao, "a")
-    b = await _restaurante(sessao, "b")
+    a = await criar_restaurante(sessao, "a")
+    b = await criar_restaurante(sessao, "b")
     await definir_tenant(sessao, a)
 
     # Sem esta trava, o RLS esconderia as linhas e o erro viraria um 404 confuso.

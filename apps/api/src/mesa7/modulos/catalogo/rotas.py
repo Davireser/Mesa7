@@ -10,14 +10,20 @@ from mesa7.core.db import obter_sessao
 from mesa7.modulos.autenticacao.dependencias import requer_papel
 from mesa7.modulos.autenticacao.servico import UsuarioAutenticado
 from mesa7.modulos.catalogo import servico
-from mesa7.modulos.catalogo.models import Categoria, Item
+from mesa7.modulos.catalogo.models import Categoria, GrupoAdicionais, Item, OpcaoAdicional
 from mesa7.modulos.catalogo.schemas import (
     CategoriaEntrada,
     CategoriaSaida,
     DisponibilidadeEntrada,
+    GrupoEntrada,
+    GrupoResumo,
+    GrupoSaida,
+    GruposDoItemEntrada,
     ItemEntrada,
     ItemSaida,
     NovaOrdem,
+    OpcaoEntrada,
+    OpcaoSaida,
 )
 from mesa7.modulos.usuarios.regras import Papel
 
@@ -38,6 +44,14 @@ def _categoria(categoria: Categoria) -> CategoriaSaida:
 
 def _item(item: Item) -> ItemSaida:
     return ItemSaida.model_validate(item, from_attributes=True)
+
+
+def _grupo(grupo: GrupoAdicionais) -> GrupoResumo:
+    return GrupoResumo.model_validate(grupo, from_attributes=True)
+
+
+def _opcao(opcao: OpcaoAdicional) -> OpcaoSaida:
+    return OpcaoSaida.model_validate(opcao, from_attributes=True)
 
 
 def _dados(entrada: ItemEntrada) -> servico.DadosDoItem:
@@ -137,4 +151,103 @@ async def definir_disponibilidade(
 @router.delete("/itens/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def remover_item(item_id: UUID, atual: Gerencia, sessao: Sessao) -> None:
     await servico.remover_item(sessao, atual.restaurante.id, item_id)
+    await sessao.commit()
+
+
+@router.get("/itens/{item_id}/grupos")
+async def grupos_do_item(item_id: UUID, atual: Equipe, sessao: Sessao) -> list[GrupoResumo]:
+    grupos = await servico.grupos_do_item(sessao, atual.restaurante.id, item_id)
+    return [_grupo(g) for g in grupos]
+
+
+@router.put("/itens/{item_id}/grupos")
+async def definir_grupos_do_item(
+    item_id: UUID, entrada: GruposDoItemEntrada, atual: Gerencia, sessao: Sessao
+) -> list[GrupoResumo]:
+    grupos = await servico.definir_grupos_do_item(
+        sessao, atual.restaurante.id, item_id, entrada.ids
+    )
+    await sessao.commit()
+    return [_grupo(g) for g in grupos]
+
+
+# ---------- grupos de adicionais e opções ----------
+
+
+@router.get("/grupos")
+async def listar_grupos(atual: Equipe, sessao: Sessao) -> list[GrupoSaida]:
+    return [
+        GrupoSaida(**_grupo(g.grupo).model_dump(), opcoes=[_opcao(o) for o in g.opcoes])
+        for g in await servico.listar_grupos(sessao, atual.restaurante.id)
+    ]
+
+
+@router.post("/grupos", status_code=status.HTTP_201_CREATED)
+async def criar_grupo(entrada: GrupoEntrada, atual: Gerencia, sessao: Sessao) -> GrupoResumo:
+    dados = servico.DadosDoGrupo(**entrada.model_dump())
+    grupo = await servico.criar_grupo(sessao, atual.restaurante.id, dados)
+    await sessao.commit()
+    return _grupo(grupo)
+
+
+@router.put("/grupos/{grupo_id}")
+async def atualizar_grupo(
+    grupo_id: UUID, entrada: GrupoEntrada, atual: Gerencia, sessao: Sessao
+) -> GrupoResumo:
+    dados = servico.DadosDoGrupo(**entrada.model_dump())
+    grupo = await servico.atualizar_grupo(sessao, atual.restaurante.id, grupo_id, dados)
+    await sessao.commit()
+    return _grupo(grupo)
+
+
+@router.delete("/grupos/{grupo_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def remover_grupo(grupo_id: UUID, atual: Gerencia, sessao: Sessao) -> None:
+    await servico.remover_grupo(sessao, atual.restaurante.id, grupo_id)
+    await sessao.commit()
+
+
+@router.post("/grupos/{grupo_id}/opcoes", status_code=status.HTTP_201_CREATED)
+async def criar_opcao(
+    grupo_id: UUID, entrada: OpcaoEntrada, atual: Gerencia, sessao: Sessao
+) -> OpcaoSaida:
+    dados = servico.DadosDaOpcao(**entrada.model_dump())
+    opcao = await servico.criar_opcao(sessao, atual.restaurante.id, grupo_id, dados)
+    await sessao.commit()
+    return _opcao(opcao)
+
+
+@router.put("/grupos/{grupo_id}/opcoes/ordem")
+async def reordenar_opcoes(
+    grupo_id: UUID, entrada: NovaOrdem, atual: Gerencia, sessao: Sessao
+) -> list[OpcaoSaida]:
+    opcoes = await servico.reordenar_opcoes(sessao, atual.restaurante.id, grupo_id, entrada.ids)
+    await sessao.commit()
+    return [_opcao(o) for o in opcoes]
+
+
+@router.put("/opcoes/{opcao_id}")
+async def atualizar_opcao(
+    opcao_id: UUID, entrada: OpcaoEntrada, atual: Gerencia, sessao: Sessao
+) -> OpcaoSaida:
+    dados = servico.DadosDaOpcao(**entrada.model_dump())
+    opcao = await servico.atualizar_opcao(sessao, atual.restaurante.id, opcao_id, dados)
+    await sessao.commit()
+    return _opcao(opcao)
+
+
+@router.patch("/opcoes/{opcao_id}/disponibilidade")
+async def definir_disponibilidade_da_opcao(
+    opcao_id: UUID, entrada: DisponibilidadeEntrada, atual: Equipe, sessao: Sessao
+) -> OpcaoSaida:
+    # Como no item: acabou o bacon, o atendente pausa a opção no balcão.
+    opcao = await servico.definir_disponibilidade_da_opcao(
+        sessao, atual.restaurante.id, opcao_id, disponivel=entrada.disponivel
+    )
+    await sessao.commit()
+    return _opcao(opcao)
+
+
+@router.delete("/opcoes/{opcao_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def remover_opcao(opcao_id: UUID, atual: Gerencia, sessao: Sessao) -> None:
+    await servico.remover_opcao(sessao, atual.restaurante.id, opcao_id)
     await sessao.commit()

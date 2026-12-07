@@ -308,7 +308,7 @@ gantt
 - [x] Categorias com ordenação (API: criar, renomear, remover, reordenar; tela vem em "Telas de gestão")
 - [x] Itens com descrição, preço e ordem na categoria (API)
 - [ ] Foto dos itens (upload para R2)
-- [ ] Grupos de adicionais/variações (mín./máx. de escolhas, preço extra)
+- [x] Grupos de adicionais/variações (mín./máx. de escolhas, preço extra; grupos reutilizáveis entre itens; API). A escolha do cliente é conferida contra mín./máx. quando o pedido for criado
 - [x] Pausar item esgotado (atendente também pode, no balcão)
 - [ ] Horário de funcionamento e "loja fechada"
 - [ ] Telas de gestão do cardápio no painel

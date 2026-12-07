@@ -7,9 +7,25 @@ from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from mesa7.core.seguranca import gerar_hash_senha
+from mesa7.modulos.autenticacao.servico import DadosDeCadastro
+from mesa7.modulos.autenticacao.servico import cadastrar as cadastrar_no_servico
 from mesa7.modulos.usuarios.models import Usuario
 from mesa7.modulos.usuarios.regras import Papel
 from mesa7.modulos.usuarios.repositorio import RepositorioUsuarios
+
+
+async def criar_restaurante(sessao: AsyncSession, letra: str) -> UUID:
+    """Cria um restaurante direto pelo serviço (testes sem HTTP). Devolve o id."""
+    _, restaurante = await cadastrar_no_servico(
+        sessao,
+        DadosDeCadastro(
+            restaurante_nome=f"Loja {letra}",
+            nome=f"Dono {letra}",
+            email=f"{letra}@loja-{letra}.com.br",
+            senha="senha-forte-123",
+        ),
+    )
+    return restaurante.id
 
 
 async def cadastrar(cliente: AsyncClient, letra: str = "a") -> UUID:
