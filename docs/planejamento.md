@@ -306,9 +306,10 @@ gantt
 
 #### 1.1 Catálogo
 - [x] Categorias com ordenação (API: criar, renomear, remover, reordenar; tela vem em "Telas de gestão")
-- [ ] Itens com foto (upload para R2), descrição, preço
+- [x] Itens com descrição, preço e ordem na categoria (API)
+- [ ] Foto dos itens (upload para R2)
 - [ ] Grupos de adicionais/variações (mín./máx. de escolhas, preço extra)
-- [ ] Pausar item esgotado
+- [x] Pausar item esgotado (atendente também pode, no balcão)
 - [ ] Horário de funcionamento e "loja fechada"
 - [ ] Telas de gestão do cardápio no painel
 

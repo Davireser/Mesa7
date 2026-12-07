@@ -7,7 +7,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
-from mesa7.modulos.catalogo.regras import CATEGORIAS_MAXIMO
+from mesa7.modulos.catalogo.regras import ITENS_MAXIMO
 
 
 class CategoriaEntrada(BaseModel):
@@ -21,4 +21,25 @@ class CategoriaSaida(BaseModel):
 
 
 class NovaOrdem(BaseModel):
-    ids: list[UUID] = Field(max_length=CATEGORIAS_MAXIMO * 2)
+    ids: list[UUID] = Field(max_length=ITENS_MAXIMO * 2)
+
+
+class ItemEntrada(BaseModel):
+    categoria_id: UUID
+    nome: str = Field(max_length=200)
+    descricao: str | None = Field(default=None, max_length=2000)
+    preco_centavos: int
+
+
+class ItemSaida(BaseModel):
+    id: UUID
+    categoria_id: UUID
+    nome: str
+    descricao: str | None
+    preco_centavos: int
+    disponivel: bool
+    posicao: int
+
+
+class DisponibilidadeEntrada(BaseModel):
+    disponivel: bool

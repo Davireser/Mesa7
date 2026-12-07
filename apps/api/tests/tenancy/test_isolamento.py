@@ -8,13 +8,13 @@ from uuid import UUID
 
 import pytest
 from sqlalchemy import delete, func, insert, select, text, update
-from sqlalchemy.exc import DBAPIError
+from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from mesa7.core.db import criar_fabrica_sessoes
 from mesa7.core.tenancy import definir_tenant
 from mesa7.modulos.autenticacao.servico import DadosDeCadastro, cadastrar
-from mesa7.modulos.catalogo.models import Categoria
+from mesa7.modulos.catalogo.models import Categoria, Item
 from mesa7.modulos.usuarios.models import Usuario
 
 
@@ -210,3 +210,50 @@ async def test_nao_cria_categoria_em_outro_restaurante(sessao: AsyncSession) -> 
             await sessao.execute(
                 insert(Categoria).values(tenant_id=dono_b.tenant_id, nome="Intrusa", posicao=0)
             )
+
+
+async def test_item_nao_aponta_para_categoria_de_outro_restaurante(sessao: AsyncSession) -> None:
+    """Chaves estrangeiras ignoram o RLS: quem barra aqui é a chave composta (tenant, categoria)."""
+    dono_a, dono_b = await _dois_restaurantes(sessao)
+    await definir_tenant(sessao, dono_b.tenant_id)
+    categoria_b = await sessao.scalar(
+        insert(Categoria)
+        .values(tenant_id=dono_b.tenant_id, nome="Lanches da B", posicao=0)
+        .returning(Categoria.id)
+    )
+    await definir_tenant(sessao, dono_a.tenant_id)
+
+    with pytest.raises(IntegrityError, match="fk_itens_tenant_id_categorias"):
+        async with sessao.begin_nested():
+            await sessao.execute(
+                insert(Item).values(
+                    tenant_id=dono_a.tenant_id,  # o RLS deixa: o item é mesmo da A
+                    categoria_id=categoria_b,
+                    nome="Intruso",
+                    preco_centavos=100,
+                    posicao=0,
+                )
+            )
+
+
+async def test_cada_restaurante_ve_so_os_proprios_itens(sessao: AsyncSession) -> None:
+    dono_a, dono_b = await _dois_restaurantes(sessao)
+    for dono in (dono_a, dono_b):
+        await definir_tenant(sessao, dono.tenant_id)
+        categoria = await sessao.scalar(
+            insert(Categoria)
+            .values(tenant_id=dono.tenant_id, nome="Lanches", posicao=0)
+            .returning(Categoria.id)
+        )
+        await sessao.execute(
+            insert(Item).values(
+                tenant_id=dono.tenant_id,
+                categoria_id=categoria,
+                nome=f"Item de {dono.nome}",
+                preco_centavos=100,
+                posicao=0,
+            )
+        )
+
+    await definir_tenant(sessao, dono_a.tenant_id)
+    assert list(await sessao.scalars(select(Item.nome))) == ["Item de Dono A"]

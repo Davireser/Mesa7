@@ -4,12 +4,21 @@ import pytest
 
 from mesa7.modulos.catalogo.regras import (
     CATEGORIAS_MAXIMO,
+    ITENS_MAXIMO,
+    DescricaoInvalida,
     LimiteDeCategorias,
+    LimiteDeItens,
     NomeDeCategoriaInvalido,
+    NomeDeItemInvalido,
     OrdemInvalida,
+    PrecoInvalido,
+    normalizar_descricao,
     normalizar_nome_categoria,
+    normalizar_nome_item,
     validar_nova_ordem,
+    validar_preco_centavos,
     verificar_limite_de_categorias,
+    verificar_limite_de_itens,
 )
 
 # ---------- nome ----------
@@ -76,3 +85,57 @@ def test_ordem_com_repeticao() -> None:
     a, b = uuid4(), uuid4()
     with pytest.raises(OrdemInvalida):
         validar_nova_ordem({a, b}, [a, b, a])
+
+
+# ---------- itens ----------
+
+
+@pytest.mark.parametrize(
+    ("entrada", "esperado"),
+    [("X-Burger", "X-Burger"), ("  X  Salada ", "X Salada"), ("y" * 80, "y" * 80)],
+)
+def test_normaliza_nome_do_item(entrada: str, esperado: str) -> None:
+    assert normalizar_nome_item(entrada) == esperado
+
+
+@pytest.mark.parametrize("entrada", ["", "X", "y" * 81])
+def test_rejeita_nome_do_item(entrada: str) -> None:
+    with pytest.raises(NomeDeItemInvalido, match="entre 2 e 80 caracteres"):
+        normalizar_nome_item(entrada)
+
+
+@pytest.mark.parametrize(
+    ("entrada", "esperado"),
+    [
+        (None, None),
+        ("", None),
+        ("   \n ", None),
+        ("  Pão, carne e queijo  ", "Pão, carne e queijo"),
+        ("Linha 1\nLinha 2", "Linha 1\nLinha 2"),  # quebra de linha é intencional
+        ("d" * 500, "d" * 500),
+    ],
+)
+def test_normaliza_descricao(entrada: str | None, esperado: str | None) -> None:
+    assert normalizar_descricao(entrada) == esperado
+
+
+def test_rejeita_descricao_longa() -> None:
+    with pytest.raises(DescricaoInvalida, match="500"):
+        normalizar_descricao("d" * 501)
+
+
+@pytest.mark.parametrize("preco", [1, 2590, 1_000_000])
+def test_aceita_preco(preco: int) -> None:
+    validar_preco_centavos(preco)
+
+
+@pytest.mark.parametrize("preco", [0, -1, 1_000_001])
+def test_rejeita_preco(preco: int) -> None:
+    with pytest.raises(PrecoInvalido, match=r"R\$ 0,01 e R\$ 10\.000,00"):
+        validar_preco_centavos(preco)
+
+
+def test_limite_de_itens() -> None:
+    verificar_limite_de_itens(ITENS_MAXIMO - 1)
+    with pytest.raises(LimiteDeItens):
+        verificar_limite_de_itens(ITENS_MAXIMO)

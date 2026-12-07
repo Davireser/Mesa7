@@ -1,57 +1,13 @@
-from typing import Any
-from uuid import UUID, uuid4
+from uuid import uuid4
 
 import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from mesa7.core.seguranca import gerar_hash_senha
-from mesa7.modulos.usuarios.models import Usuario
 from mesa7.modulos.usuarios.regras import Papel
-from mesa7.modulos.usuarios.repositorio import RepositorioUsuarios
+from tests.modulos.catalogo.ajudantes import cadastrar, criar_categoria, entrar_como
 
 URL = "/catalogo/categorias"
-
-
-async def _cadastrar(cliente: AsyncClient, letra: str = "a") -> UUID:
-    resposta = await cliente.post(
-        "/cadastro",
-        json={
-            "restaurante_nome": f"Loja {letra}",
-            "nome": f"Dono {letra}",
-            "email": f"dono@loja-{letra}.com.br",
-            "senha": "senha-forte-123",
-        },
-    )
-    assert resposta.status_code == 201, resposta.text
-    return UUID(resposta.json()["restaurante"]["id"])
-
-
-async def _entrar_como(
-    cliente: AsyncClient, sessao: AsyncSession, tenant: UUID, papel: Papel
-) -> None:
-    email = f"{papel.value}@equipe.com.br"
-    await RepositorioUsuarios(sessao).adicionar(
-        Usuario(
-            tenant_id=tenant,
-            nome=f"Pessoa {papel.value}",
-            email=email,
-            senha_hash=gerar_hash_senha("senha-da-equipe-1"),
-            papel=papel,
-        )
-    )
-    cliente.cookies.clear()
-    resposta = await cliente.post(
-        "/auth/login", json={"email": email, "senha": "senha-da-equipe-1"}
-    )
-    assert resposta.status_code == 200, resposta.text
-
-
-async def _criar(cliente: AsyncClient, nome: str) -> dict[str, Any]:
-    resposta = await cliente.post(URL, json={"nome": nome})
-    assert resposta.status_code == 201, resposta.text
-    dados: dict[str, Any] = resposta.json()
-    return dados
 
 
 # ---------- autenticação e papéis ----------
@@ -74,9 +30,9 @@ async def test_exige_login(cliente: AsyncClient, metodo: str, caminho: str) -> N
 
 
 async def test_atendente_ve_mas_nao_edita(cliente: AsyncClient, sessao: AsyncSession) -> None:
-    tenant = await _cadastrar(cliente)
-    await _criar(cliente, "Lanches")
-    await _entrar_como(cliente, sessao, tenant, Papel.ATENDENTE)
+    tenant = await cadastrar(cliente)
+    await criar_categoria(cliente, "Lanches")
+    await entrar_como(cliente, sessao, tenant, Papel.ATENDENTE)
 
     assert (await cliente.get(URL)).status_code == 200
     resposta = await cliente.post(URL, json={"nome": "Bebidas"})
@@ -85,15 +41,15 @@ async def test_atendente_ve_mas_nao_edita(cliente: AsyncClient, sessao: AsyncSes
 
 
 async def test_gerente_edita(cliente: AsyncClient, sessao: AsyncSession) -> None:
-    tenant = await _cadastrar(cliente)
-    await _entrar_como(cliente, sessao, tenant, Papel.GERENTE)
+    tenant = await cadastrar(cliente)
+    await entrar_como(cliente, sessao, tenant, Papel.GERENTE)
 
     assert (await cliente.post(URL, json={"nome": "Bebidas"})).status_code == 201
 
 
 async def test_entregador_nao_ve_o_catalogo(cliente: AsyncClient, sessao: AsyncSession) -> None:
-    tenant = await _cadastrar(cliente)
-    await _entrar_como(cliente, sessao, tenant, Papel.ENTREGADOR)
+    tenant = await cadastrar(cliente)
+    await entrar_como(cliente, sessao, tenant, Papel.ENTREGADOR)
 
     assert (await cliente.get(URL)).status_code == 403
 
@@ -102,11 +58,11 @@ async def test_entregador_nao_ve_o_catalogo(cliente: AsyncClient, sessao: AsyncS
 
 
 async def test_fluxo_completo(cliente: AsyncClient, commits: list[None]) -> None:
-    await _cadastrar(cliente)
+    await cadastrar(cliente)
     commits.clear()
 
-    lanches = await _criar(cliente, "Lanches")
-    bebidas = await _criar(cliente, "Bebidas")
+    lanches = await criar_categoria(cliente, "Lanches")
+    bebidas = await criar_categoria(cliente, "Bebidas")
     assert lanches == {"id": lanches["id"], "nome": "Lanches", "posicao": 0}
     assert len(commits) == 2, "cada criação precisa confirmar a transação"
 
@@ -129,8 +85,8 @@ async def test_fluxo_completo(cliente: AsyncClient, commits: list[None]) -> None
 
 
 async def test_nome_repetido_responde_409(cliente: AsyncClient) -> None:
-    await _cadastrar(cliente)
-    await _criar(cliente, "Lanches")
+    await cadastrar(cliente)
+    await criar_categoria(cliente, "Lanches")
 
     resposta = await cliente.post(URL, json={"nome": "lanches"})
 
@@ -139,7 +95,7 @@ async def test_nome_repetido_responde_409(cliente: AsyncClient) -> None:
 
 
 async def test_nome_invalido_responde_422(cliente: AsyncClient) -> None:
-    await _cadastrar(cliente)
+    await cadastrar(cliente)
 
     resposta = await cliente.post(URL, json={"nome": "x"})
 
@@ -148,8 +104,8 @@ async def test_nome_invalido_responde_422(cliente: AsyncClient) -> None:
 
 
 async def test_ordem_invalida_responde_422(cliente: AsyncClient) -> None:
-    await _cadastrar(cliente)
-    await _criar(cliente, "Lanches")
+    await cadastrar(cliente)
+    await criar_categoria(cliente, "Lanches")
 
     resposta = await cliente.put(f"{URL}/ordem", json={"ids": []})
 
@@ -158,10 +114,10 @@ async def test_ordem_invalida_responde_422(cliente: AsyncClient) -> None:
 
 
 async def test_categoria_de_outro_restaurante_responde_404(cliente: AsyncClient) -> None:
-    await _cadastrar(cliente, "a")
-    da_loja_a = await _criar(cliente, "Lanches")
+    await cadastrar(cliente, "a")
+    da_loja_a = await criar_categoria(cliente, "Lanches")
     cliente.cookies.clear()
-    await _cadastrar(cliente, "b")
+    await cadastrar(cliente, "b")
 
     patch = await cliente.patch(f"{URL}/{da_loja_a['id']}", json={"nome": "Hackeado"})
     delete = await cliente.delete(f"{URL}/{da_loja_a['id']}")
