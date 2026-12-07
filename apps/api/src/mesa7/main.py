@@ -12,6 +12,7 @@ from mesa7.core.db import criar_engine, criar_fabrica_sessoes
 from mesa7.core.erros import registrar_tratadores_de_erro
 from mesa7.core.limitador import LimitadorDeTentativas
 from mesa7.modulos.autenticacao import rotas as autenticacao
+from mesa7.modulos.catalogo import rotas as catalogo
 from mesa7.modulos.restaurantes import rotas_publicas as restaurantes_publico
 
 
@@ -35,6 +36,7 @@ def criar_app(config: Configuracoes | None = None) -> FastAPI:
     app.include_router(saude.router)
     app.include_router(restaurantes_publico.router)
     app.include_router(autenticacao.router)
+    app.include_router(catalogo.router)
     return app
 
 

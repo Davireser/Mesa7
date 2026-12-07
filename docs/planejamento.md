@@ -305,7 +305,7 @@ gantt
 **Objetivo:** restaurante recebendo pedidos de verdade pelo link próprio.
 
 #### 1.1 Catálogo
-- [ ] Categorias com ordenação
+- [x] Categorias com ordenação (API: criar, renomear, remover, reordenar; tela vem em "Telas de gestão")
 - [ ] Itens com foto (upload para R2), descrição, preço
 - [ ] Grupos de adicionais/variações (mín./máx. de escolhas, preço extra)
 - [ ] Pausar item esgotado

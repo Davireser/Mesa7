@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 from mesa7.core.db import criar_fabrica_sessoes
 from mesa7.core.tenancy import definir_tenant
 from mesa7.modulos.autenticacao.servico import DadosDeCadastro, cadastrar
+from mesa7.modulos.catalogo.models import Categoria
 from mesa7.modulos.usuarios.models import Usuario
 
 
@@ -165,3 +166,47 @@ async def test_tenant_nao_vaza_para_a_proxima_sessao_do_pool(engine: AsyncEngine
         valor = await segunda.scalar(text("SELECT current_setting('app.tenant_id', true)"))
 
     assert not valor
+
+
+# ---------- catálogo ----------
+
+
+async def _categorias_nos_dois(sessao: AsyncSession) -> tuple[Usuario, Usuario]:
+    dono_a, dono_b = await _dois_restaurantes(sessao)
+    for dono, nome in ((dono_a, "Lanches da A"), (dono_b, "Lanches da B")):
+        await definir_tenant(sessao, dono.tenant_id)
+        await sessao.execute(
+            insert(Categoria).values(tenant_id=dono.tenant_id, nome=nome, posicao=0)
+        )
+    return dono_a, dono_b
+
+
+async def test_cada_restaurante_ve_so_as_proprias_categorias(sessao: AsyncSession) -> None:
+    dono_a, _ = await _categorias_nos_dois(sessao)
+    await definir_tenant(sessao, dono_a.tenant_id)
+
+    assert list(await sessao.scalars(select(Categoria.nome))) == ["Lanches da A"]
+
+
+async def test_nao_altera_nem_apaga_categoria_de_outro_restaurante(sessao: AsyncSession) -> None:
+    dono_a, dono_b = await _categorias_nos_dois(sessao)
+    await definir_tenant(sessao, dono_a.tenant_id)
+
+    alterou = await sessao.execute(update(Categoria).values(nome="Invadido"))
+    apagou = await sessao.execute(delete(Categoria).where(Categoria.tenant_id == dono_b.tenant_id))
+
+    assert alterou.rowcount == 1  # type: ignore[attr-defined]  # só a própria
+    assert apagou.rowcount == 0  # type: ignore[attr-defined]
+    await definir_tenant(sessao, dono_b.tenant_id)
+    assert list(await sessao.scalars(select(Categoria.nome))) == ["Lanches da B"]
+
+
+async def test_nao_cria_categoria_em_outro_restaurante(sessao: AsyncSession) -> None:
+    dono_a, dono_b = await _dois_restaurantes(sessao)
+    await definir_tenant(sessao, dono_a.tenant_id)
+
+    with pytest.raises(DBAPIError, match="row-level security"):
+        async with sessao.begin_nested():
+            await sessao.execute(
+                insert(Categoria).values(tenant_id=dono_b.tenant_id, nome="Intrusa", posicao=0)
+            )
